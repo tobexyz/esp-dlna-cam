@@ -27,7 +27,7 @@ namespace {
 SemaphoreHandle_t gMutex = nullptr;  // the subscriptions
 std::string gUuid;                   // "uuid:...."
 cam::Subscriptions gSubs;
-unsigned gActions = 0, gSearches = 0;
+unsigned gActions = 0, gSearches = 0, gSeen = 0;  // gSeen: the searches that arrived (gSearches: the answers sent)
 bool gAnnounced = false;
 
 struct ServiceInfo {
@@ -237,9 +237,17 @@ void ssdpStep() {
         return;
     }
     if (!gJoined) {
-        if (!gUdp.beginMulticast(IPAddress(239, 255, 255, 250), cam::kSsdpPort)) return;
+        if (!gUdp.beginMulticast(IPAddress(239, 255, 255, 250), cam::kSsdpPort)) {
+            static uint32_t lastTold = 0;  // the search of the control points cannot arrive without the group: say so (not every 100 ms)
+            if (lastTold == 0 || millis() - lastTold > 10000) {
+                lastTold = millis() | 1;
+                event_log::add("dlna: joining the multicast group 239.255.255.250:1900 failed");
+            }
+            return;
+        }
         gJoined = true;
         gLastAlive = 0;
+        event_log::add("dlna: joined the multicast group 239.255.255.250:1900");
     }
     if (gLastAlive == 0 || millis() - gLastAlive > 300000) {
         gLastAlive = millis() | 1;
@@ -253,6 +261,7 @@ void ssdpStep() {
         buf[len] = 0;
         cam::SsdpSearch search;
         if (!cam::parseSsdpSearch(buf, search)) continue;
+        gSeen++;
         for (const std::string& target : cam::ssdpMatches(search.st, gUuid)) {
             if (gReplies.size() >= 24) break;
             gReplies.push_back({millis() + (uint32_t)(esp_random() % (uint32_t)(search.mx * 1000)), gUdp.remoteIP(), (uint16_t)gUdp.remotePort(), target});
@@ -310,6 +319,7 @@ Status status() {
     Status s;
     s.announced = gAnnounced;
     s.actions = gActions;
+    s.seen = gSeen;
     s.searches = gSearches;
     if (gMutex != nullptr) {
         xSemaphoreTake(gMutex, portMAX_DELAY);

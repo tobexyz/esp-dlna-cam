@@ -54,6 +54,7 @@ void handleStatus() {
         .str("stream", "http://" + ip + ":" + std::to_string(stream_server::kPort) + "/stream")
         .str("snapshot", "http://" + ip + ":" + std::to_string(stream_server::kPort) + "/snapshot.jpg")
         .num("actions", d.actions)
+        .num("seen", d.seen)
         .num("searches", d.searches)
         .num("subscribers", d.subscribers);
     Object j;

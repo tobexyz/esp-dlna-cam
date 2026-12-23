@@ -12,6 +12,7 @@ struct Status {
     bool announced = false;  // the device has been announced on the network
     unsigned actions = 0;    // control actions answered
     unsigned subscribers = 0;
+    unsigned seen = 0;       // searches that arrived
     unsigned searches = 0;   // searches (M-SEARCH) answered
 };
 Status status();
