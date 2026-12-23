@@ -16,6 +16,7 @@
 #include "stream_server.h"
 #include "upnp_desc.h"
 #include "upnp_events.h"
+#include "uuid.h"
 #include "web_core.h"
 #include "wifi_manager.h"
 
