@@ -13,7 +13,7 @@ A small DLNA media server on an ESP32-CAM that offers one live video.
 ## DLNA
 - R5. The device announces itself with SSDP as a UPnP MediaServer:1 (rootdevice, uuid, device type, ContentDirectory:1, ConnectionManager:1), answers searches, says byebye when it stops, and announces again after the Wi-Fi came back.
 - R6. It serves the device description and the descriptions of its two services; ContentDirectory:1 (Browse with BrowseMetadata and BrowseDirectChildren, GetSearchCapabilities, GetSortCapabilities, GetSystemUpdateID) and ConnectionManager:1 (GetProtocolInfo, GetCurrentConnectionIDs, GetCurrentConnectionInfo) as SOAP; subscriptions for the events of both.
-- R7. The content is one container (the root) with one item, *Live camera* (`object.item.videoItem.videoBroadcast`), with the resource of the stream (Motion-JPEG, with the size that is set) and a thumbnail (the snapshot).
+- R7. The content is one container (the root) with two items: *Live camera* (`object.item.videoItem.videoBroadcast`), with the resource of the stream (Motion-JPEG, with the size that is set) and a thumbnail (the snapshot), and *Camera snapshot* (`object.item.imageItem.photo`, `image/jpeg`, DLNA profile JPEG_SM/MED/LRG by the size that is set), the same picture as `/snapshot.jpg`.
 - R8. Unknown objects and actions are answered with the UPnP errors (701, 401, 402, 720 ...), not with silence.
 
 ## Stream

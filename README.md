@@ -1,7 +1,7 @@
 # esp-dlna-cam
 
 A small DLNA media server on an ESP32-CAM (AI-Thinker, programmed over the ESP32-CAM-MB board) that offers **one live video**: the picture of its camera as a Motion-JPEG stream.
-Any UPnP/DLNA control point finds the device (SSDP), browses its one item *Live camera* and plays it on a renderer or in a player that takes the stream.
+Any UPnP/DLNA control point finds the device (SSDP), browses its two items *Live camera* and *Camera snapshot* and plays them on a renderer or in a player that takes the stream.
 
 > **Status.** The code is written and tested on the computer (UPnP, the stream protocol, the pool of pictures, the settings: see Tests). **It has not run on a board yet**; see
 > [docs/board-test.md](docs/board-test.md) for what to flash, what to expect and what to write down. The design is in `.claude/specs/2026-12-24-dlna-cam/`.
@@ -11,7 +11,7 @@ Built on [esp-device-kit](https://github.com/tobexyz/esp-device-kit): Wi-Fi with
 ## What it does
 
 - **DLNA MediaServer:1** with the services ContentDirectory:1 and ConnectionManager:1: SSDP announcements and answers, the description, SOAP (`Browse`, `GetSearchCapabilities`, `GetSortCapabilities`,
-  `GetSystemUpdateID`, `GetProtocolInfo`, `GetCurrentConnectionIDs`, `GetCurrentConnectionInfo`), subscriptions for the events. One container, one item: **Live camera**
+  `GetSystemUpdateID`, `GetProtocolInfo`, `GetCurrentConnectionIDs`, `GetCurrentConnectionInfo`), subscriptions for the events. One container, two items: **Live camera** (the Motion-JPEG stream) and **Camera snapshot** (one JPEG picture, `object.item.imageItem.photo`, for the renderers and apps that show pictures and not a stream)
   (`object.item.videoItem.videoBroadcast`) with the stream as `video/x-motion-jpeg` and as `multipart/x-mixed-replace`, and the picture as its thumbnail.
 - **The stream** is on port 81: `http://<address>:81/stream` (Motion-JPEG, up to 3 viewers at the same time) and `http://<address>:81/snapshot.jpg` (one picture). The camera runs only while somebody watches.
 - **The web page** (port 80, `http://<address>/` or `http://esp-dlna-cam.local/`): a live view, the DLNA addresses, the status of the camera, and the settings: the name, the picture size (160x120 to

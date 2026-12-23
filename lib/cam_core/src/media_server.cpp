@@ -44,12 +44,14 @@ const char kDidlClose[] = "</DIDL-Lite>";
 
 std::string streamUrl(const MediaContext& c, const char* path) { return "http://" + c.host + ":" + std::to_string(c.streamPort) + path; }
 
+const int kItems = 2;  // 1: the live video, 2: the snapshot
+
 std::string containerDidl(const MediaContext& c) {
-    return std::string("<container id=\"0\" parentID=\"-1\" restricted=\"1\" childCount=\"1\"><dc:title>") + xml::escape(c.rootTitle) +
+    return std::string("<container id=\"0\" parentID=\"-1\" restricted=\"1\" childCount=\"") + std::to_string(kItems) + "\"><dc:title>" + xml::escape(c.rootTitle) +
            "</dc:title><upnp:class>object.container</upnp:class></container>";
 }
 
-std::string itemDidl(const MediaContext& c) {
+std::string liveItemDidl(const MediaContext& c) {
     std::string url = xml::escape(streamUrl(c, "/stream"));
     std::string resolution = std::to_string(c.width) + "x" + std::to_string(c.height);
     std::string d = "<item id=\"1\" parentID=\"0\" restricted=\"1\"><dc:title>" + xml::escape(c.itemTitle) + "</dc:title><upnp:class>object.item.videoItem.videoBroadcast</upnp:class>";
@@ -59,6 +61,24 @@ std::string itemDidl(const MediaContext& c) {
     d += "</item>";
     return d;
 }
+
+/// The DLNA profile of a JPEG picture of this size (JPEG_SM up to 640x480, JPEG_MED up to 1024x768, else JPEG_LRG).
+const char* jpegProfile(int width, int height) {
+    if (width <= 640 && height <= 480) return "JPEG_SM";
+    if (width <= 1024 && height <= 768) return "JPEG_MED";
+    return "JPEG_LRG";
+}
+
+std::string snapshotItemDidl(const MediaContext& c) {
+    std::string resolution = std::to_string(c.width) + "x" + std::to_string(c.height);
+    std::string d = "<item id=\"2\" parentID=\"0\" restricted=\"1\"><dc:title>" + xml::escape(c.snapshotTitle) + "</dc:title><upnp:class>object.item.imageItem.photo</upnp:class>";
+    d += std::string("<res protocolInfo=\"http-get:*:image/jpeg:DLNA.ORG_PN=") + jpegProfile(c.width, c.height) + ";DLNA.ORG_OP=00;DLNA.ORG_CI=0\" resolution=\"" + resolution + "\">" +
+         xml::escape(streamUrl(c, "/snapshot.jpg")) + "</res>";
+    d += "</item>";
+    return d;
+}
+
+std::string itemDidl(int id, const MediaContext& c) { return id == 1 ? liveItemDidl(c) : snapshotItemDidl(c); }
 
 ActionResult browse(const std::map<std::string, std::string>& args, const MediaContext& c) {
     auto object = args.find("ObjectID");
@@ -70,16 +90,18 @@ ActionResult browse(const std::map<std::string, std::string>& args, const MediaC
     std::string didl = kDidlOpen;
     int returned = 0, total = 0;
     const std::string& id = object->second;
-    if (id != "0" && id != "1") return fail(701, "No such object");
+    if (id != "0" && id != "1" && id != "2") return fail(701, "No such object");
     if (metadata) {
-        didl += id == "0" ? containerDidl(c) : itemDidl(c);
+        didl += id == "0" ? containerDidl(c) : itemDidl(id == "1" ? 1 : 2, c);
         returned = total = 1;
     } else {
-        if (id == "1") return fail(710, "No such container");  // the item is not a container
-        total = 1;
-        if (start < 1) {  // the window holds the one item (a count of 0 means all of them, any other count is at least 1)
-            didl += itemDidl(c);
-            returned = 1;
+        if (id != "0") return fail(710, "No such container");  // an item is not a container
+        total = kItems;
+        for (int item = 1; item <= kItems; item++) {
+            if (item - 1 < start) continue;                  // before the window
+            if (count != 0 && returned >= count) break;      // a count of 0 means all of them
+            didl += itemDidl(item, c);
+            returned++;
         }
     }
     didl += kDidlClose;

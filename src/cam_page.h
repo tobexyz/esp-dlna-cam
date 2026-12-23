@@ -15,7 +15,7 @@ static const char kCamSections[] PROGMEM = R"HTML(<section id="live" class="on">
   <small id="picnote"></small>
  </div>
  <div class="card"><h2>DLNA</h2><div id="dlna"></div>
-  <small>Open the list of media servers in a DLNA app or player (a phone, a TV, VLC, Kodi) and choose <b>Live camera</b>. The stream is Motion-JPEG: a player that cannot show it can take the address below.</small>
+  <small>Open the list of media servers in a DLNA app or player (a phone, a TV, VLC, Kodi) and choose <b>Live camera</b> (or <b>Camera snapshot</b> for one picture). The stream is Motion-JPEG: a player that cannot show it can take the address below.</small>
  </div>
  <div class="card"><h2>Camera</h2><div id="cam"></div></div>
  <div class="card"><h2>Device</h2><div id="dev"></div></div>
@@ -52,7 +52,7 @@ function setLive(on){live=on;$('go').textContent=on?'Stop':'Live';if(on)$('pic')
 $('go').onclick=()=>setLive(!live);
 async function status(){try{const s=await jget('/api/status');const c=s.camera,d=s.dlna;
  $('dot').className='dot'+(c.found?' ok':'');$('connText').textContent=c.found?(c.viewers?c.viewers+' watching':'ready'):'no camera';
- kv('dlna',[['Name in the list',s.name+' (Live camera)'],['Announced',d.announced?'yes':'not yet'],['Stream (Motion-JPEG)',d.stream],['One picture',d.snapshot],['Description',d.location],['Control points','searches '+d.searches+', actions '+d.actions+', subscribed '+d.subscribers]]);
+ kv('dlna',[['Name in the list',s.name+' (Live camera, Camera snapshot)'],['Announced',d.announced?'yes':'not yet'],['Stream (Motion-JPEG)',d.stream],['One picture',d.snapshot],['Description',d.location],['Control points','searches '+d.searches+', actions '+d.actions+', subscribed '+d.subscribers]]);
  kv('cam',[['Sensor',c.sensor||'–'],['State',c.error?c.error:c.running?'running':'asleep (nobody watches)'],['Size',c.width?c.width+'x'+c.height:'–'],['Pictures a second',c.fps],['Viewers',c.viewers+' of '+c.maxViewers],['Pictures taken',c.frames],['Dropped',c.dropped]]);
  kv('dev',[['Name',s.name],['Firmware',s.fw],['Network',s.wifi.ssid?s.wifi.ssid+' ('+s.wifi.rssi+' dBm)':(s.wifi.ap?'setup network '+s.wifi.ap:'–')],['Access point',s.wifi.bssid||'–'],['Address',s.wifi.ip],['Host name',s.wifi.host+'.local'],['Free memory',s.heap+' bytes'],['Free PSRAM',s.psram+' bytes'],['Uptime',Math.floor(s.uptime/60)+' min']]);
  $('wnow').textContent=s.wifi.ssid?'Connected to '+s.wifi.ssid:(s.wifi.ap?'Not connected. Setup network: '+s.wifi.ap:'Not connected');$('hostline').textContent=s.wifi.host+'.local'}catch(e){$('connText').textContent='no answer'}}

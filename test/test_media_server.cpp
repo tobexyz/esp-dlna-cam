@@ -1,4 +1,4 @@
-// ContentDirectory and ConnectionManager of the camera: one container, one live item, the UPnP errors for the rest.
+// ContentDirectory and ConnectionManager of the camera: one container, two items (the live video and the snapshot), the UPnP errors for the rest.
 #include "check.h"
 #include "media_server.h"
 #include "upnp_desc.h"
@@ -31,11 +31,11 @@ std::string value(const cam::ActionResult& r, const std::string& name) {
 }
 }  // namespace
 
-TEST(cd_the_children_of_the_root_are_the_one_live_item) {
+TEST(cd_the_children_of_the_root_are_the_live_item_and_the_snapshot) {
     cam::ActionResult r = cam::callMediaServer(kCd, "Browse", browse("0", "BrowseDirectChildren"), ctx());
     CHECK(r.ok);
-    CHECK_STR(value(r, "NumberReturned"), "1");
-    CHECK_STR(value(r, "TotalMatches"), "1");
+    CHECK_STR(value(r, "NumberReturned"), "2");
+    CHECK_STR(value(r, "TotalMatches"), "2");
     CHECK_STR(value(r, "UpdateID"), "4");
     std::string didl = value(r, "Result");
     CHECK(tst::wellFormed(didl));
@@ -50,6 +50,38 @@ TEST(cd_the_children_of_the_root_are_the_one_live_item) {
     CHECK(has(didl, "DLNA.ORG_OP=00"));  // no seeking in a live picture
     CHECK(has(didl, ">http://192.168.0.7:81/snapshot.jpg</upnp:albumArtURI>"));
     CHECK(!has(didl, "duration="));  // live: no duration
+    // the second item: the picture
+    CHECK(has(didl, "<item id=\"2\" parentID=\"0\" restricted=\"1\">"));
+    CHECK(has(didl, "<dc:title>Camera snapshot</dc:title>"));
+    CHECK(has(didl, "<upnp:class>object.item.imageItem.photo</upnp:class>"));
+    CHECK(has(didl, "protocolInfo=\"http-get:*:image/jpeg:DLNA.ORG_PN=JPEG_SM;"));  // 640x480
+    CHECK(has(didl, "resolution=\"640x480\">http://192.168.0.7:81/snapshot.jpg</res>"));
+    CHECK(didl.find("id=\"1\"") < didl.find("id=\"2\""));  // the live video first
+}
+
+TEST(cd_the_profile_of_the_picture_follows_its_size) {
+    cam::MediaContext c = ctx();
+    c.width = 320;
+    c.height = 240;
+    CHECK(has(value(cam::callMediaServer(kCd, "Browse", browse("2", "BrowseMetadata"), c), "Result"), "DLNA.ORG_PN=JPEG_SM;"));
+    c.width = 800;
+    c.height = 600;
+    CHECK(has(value(cam::callMediaServer(kCd, "Browse", browse("2", "BrowseMetadata"), c), "Result"), "DLNA.ORG_PN=JPEG_MED;"));
+    c.width = 1024;
+    c.height = 768;
+    CHECK(has(value(cam::callMediaServer(kCd, "Browse", browse("2", "BrowseMetadata"), c), "Result"), "DLNA.ORG_PN=JPEG_MED;"));
+    c.width = 1280;
+    c.height = 1024;
+    CHECK(has(value(cam::callMediaServer(kCd, "Browse", browse("2", "BrowseMetadata"), c), "Result"), "DLNA.ORG_PN=JPEG_LRG;"));
+    c.width = 1600;
+    c.height = 1200;
+    CHECK(has(value(cam::callMediaServer(kCd, "Browse", browse("2", "BrowseMetadata"), c), "Result"), "DLNA.ORG_PN=JPEG_LRG;"));
+    c.width = 640;
+    c.height = 481;  // one line more than JPEG_SM allows
+    CHECK(has(value(cam::callMediaServer(kCd, "Browse", browse("2", "BrowseMetadata"), c), "Result"), "DLNA.ORG_PN=JPEG_MED;"));
+    c.width = 641;
+    c.height = 480;
+    CHECK(has(value(cam::callMediaServer(kCd, "Browse", browse("2", "BrowseMetadata"), c), "Result"), "DLNA.ORG_PN=JPEG_MED;"));
 }
 
 TEST(cd_the_root_container_describes_itself) {
@@ -60,29 +92,45 @@ TEST(cd_the_root_container_describes_itself) {
     CHECK_STR(value(r, "NumberReturned"), "1");
     std::string didl = value(r, "Result");
     CHECK(tst::wellFormed(didl));
-    CHECK(has(didl, "<container id=\"0\" parentID=\"-1\" restricted=\"1\" childCount=\"1\">"));
+    CHECK(has(didl, "<container id=\"0\" parentID=\"-1\" restricted=\"1\" childCount=\"2\">"));
     CHECK(has(didl, "<dc:title>Cam &lt;1&gt;</dc:title>"));
     CHECK(has(didl, "<upnp:class>object.container</upnp:class>"));
 }
 
-TEST(cd_the_item_describes_itself) {
+TEST(cd_each_item_describes_itself) {
     cam::ActionResult r = cam::callMediaServer(kCd, "Browse", browse("1", "BrowseMetadata"), ctx());
     CHECK(r.ok);
     CHECK_STR(value(r, "TotalMatches"), "1");
     CHECK(has(value(r, "Result"), "<item id=\"1\" parentID=\"0\""));
+    CHECK(!has(value(r, "Result"), "id=\"2\""));
+    cam::ActionResult p = cam::callMediaServer(kCd, "Browse", browse("2", "BrowseMetadata"), ctx());
+    CHECK(p.ok);
+    CHECK_STR(value(p, "NumberReturned"), "1");
+    CHECK(has(value(p, "Result"), "<item id=\"2\" parentID=\"0\""));
+    CHECK(!has(value(p, "Result"), "id=\"1\""));
 }
 
 TEST(cd_the_window_of_a_browse_follows_the_index_and_the_count) {
-    cam::ActionResult past = cam::callMediaServer(kCd, "Browse", browse("0", "BrowseDirectChildren", "1", "5"), ctx());
+    cam::ActionResult past = cam::callMediaServer(kCd, "Browse", browse("0", "BrowseDirectChildren", "2", "5"), ctx());
     CHECK(past.ok);
     CHECK_STR(value(past, "NumberReturned"), "0");
-    CHECK_STR(value(past, "TotalMatches"), "1");
+    CHECK_STR(value(past, "TotalMatches"), "2");
     CHECK(tst::wellFormed(value(past, "Result")));
     CHECK(!has(value(past, "Result"), "<item"));
     cam::ActionResult first = cam::callMediaServer(kCd, "Browse", browse("0", "BrowseDirectChildren", "0", "1"), ctx());
     CHECK_STR(value(first, "NumberReturned"), "1");
+    CHECK(has(value(first, "Result"), "id=\"1\""));
+    CHECK(!has(value(first, "Result"), "id=\"2\""));
+    cam::ActionResult second = cam::callMediaServer(kCd, "Browse", browse("0", "BrowseDirectChildren", "1", "1"), ctx());
+    CHECK_STR(value(second, "NumberReturned"), "1");
+    CHECK(!has(value(second, "Result"), "id=\"1\""));
+    CHECK(has(value(second, "Result"), "id=\"2\""));
+    cam::ActionResult rest = cam::callMediaServer(kCd, "Browse", browse("0", "BrowseDirectChildren", "1", "0"), ctx());  // a count of 0: all the rest
+    CHECK_STR(value(rest, "NumberReturned"), "1");
     cam::ActionResult many = cam::callMediaServer(kCd, "Browse", browse("0", "BrowseDirectChildren", "0", "50"), ctx());
-    CHECK_STR(value(many, "NumberReturned"), "1");
+    CHECK_STR(value(many, "NumberReturned"), "2");
+    cam::ActionResult none = cam::callMediaServer(kCd, "Browse", browse("0", "BrowseDirectChildren", "0", "0"), ctx());
+    CHECK_STR(value(none, "NumberReturned"), "2");
 }
 
 TEST(cd_browse_errors_are_the_upnp_errors) {
@@ -92,6 +140,8 @@ TEST(cd_browse_errors_are_the_upnp_errors) {
     cam::ActionResult item = cam::callMediaServer(kCd, "Browse", browse("1", "BrowseDirectChildren"), ctx());
     CHECK(!item.ok);
     CHECK_EQ(item.code, 710);  // the item is not a container
+    CHECK_EQ(cam::callMediaServer(kCd, "Browse", browse("2", "BrowseDirectChildren"), ctx()).code, 710);
+    CHECK_EQ(cam::callMediaServer(kCd, "Browse", browse("3", "BrowseMetadata"), ctx()).code, 701);
     CHECK_EQ(cam::callMediaServer(kCd, "Browse", browse("0", "BrowseEverything"), ctx()).code, 402);
     CHECK_EQ(cam::callMediaServer(kCd, "Browse", browse("0", "BrowseMetadata", "x"), ctx()).code, 402);
     CHECK_EQ(cam::callMediaServer(kCd, "Browse", browse("0", "BrowseMetadata", "-1"), ctx()).code, 402);

@@ -19,7 +19,7 @@ Nothing of the firmware has run on a board yet. This is what to try, in this ord
 | A second and a third viewer (two browser tabs, VLC) | all three show it; a fourth gets 503 | `viewers` and the free memory in the Device card |
 | Close all viewers | the Camera card says *asleep* after 5 s, the log `camera: stopped` | |
 | VLC: Media, Open Network Stream, `http://<address>:81/stream` | the picture | |
-| A DLNA app (YAACC, a phone app, Kodi, VLC *Local Network, Universal Plug'n'Play*) | the server *ESP DLNA Cam* is listed, one item *Live camera* | **which app, whether the server is listed, whether the item plays** |
+| A DLNA app (YAACC, a phone app, Kodi, VLC *Local Network, Universal Plug'n'Play*) | the server *ESP DLNA Cam* is listed, two items, *Live camera* and *Camera snapshot* | **which app, whether the server is listed, whether each item plays (the snapshot should show one picture)** |
 | Play the item on a DLNA renderer (TV, speaker with video, another app) | ? | **the model and what it says**: many take H.264 only |
 | Rename the device on the System tab | the name in the DLNA list changes at once | |
 | Power cycle | the server comes back in the list within a minute | |

@@ -1,5 +1,5 @@
-// ContentDirectory:1 and ConnectionManager:1 of the camera as functions from a SOAP request to the answer (or the UPnP error). The content is one container (the root) and one item:
-// the live picture of the camera. Text only: no sockets.
+// ContentDirectory:1 and ConnectionManager:1 of the camera as functions from a SOAP request to the answer (or the UPnP error). The content is one container (the root) and two items:
+// the live video of the camera and its snapshot (a JPEG picture, for the renderers that show pictures and not a stream). Text only: no sockets.
 #pragma once
 #include <map>
 #include <string>
@@ -16,6 +16,7 @@ struct MediaContext {
     int updateId = 1;                    // goes up when the content changes (the size, for example)
     std::string rootTitle = "ESP DLNA Cam";
     std::string itemTitle = "Live camera";
+    std::string snapshotTitle = "Camera snapshot";
 };
 
 struct ActionResult {
